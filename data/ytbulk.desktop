@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=YT Bulk Upload
+Comment=Upload a queue of videos to YouTube
+Exec=ytbulk
+Icon=video-x-generic
+Categories=AudioVideo;Network;

@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ytbulk"
+version = "0.1.0"
+description = "Queue-based bulk YouTube uploader"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = ["PySide6", "google-api-python-client", "google-auth-oauthlib"]
+
+[project.gui-scripts]
+ytbulk = "ytbulk.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
