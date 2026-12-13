@@ -1,4 +1,4 @@
-# Ytbulk
+# YT Bulk Upload
 
 A Qt 6 app that uploads a queue of videos to YouTube. Built for Arch Linux and Hyprland.
 
@@ -12,7 +12,8 @@ A Qt 6 app that uploads a queue of videos to YouTube. Built for Arch Linux and H
 
 ## 1. Install
 ```sh
-sudo pacman -S --needed python-pipx pyside6 qt6-wayland ffmpegthumbnailer \
+sudo pacman -S --needed python-pipx pyside6 qt6-wayland ffmpegthumbnailer ffmpeg \
+    qt6-multimedia qt6-multimedia-ffmpeg \
     python-google-api-python-client python-google-auth-oauthlib
 pipx install --system-site-packages .
 pipx ensurepath   # then open a new terminal
@@ -46,6 +47,15 @@ Hover over a **Failed** status to see the error. **Start uploads** retries faile
 
 **Stop** cancels after the current 8 MB chunk. A stopped video restarts from the beginning next time.
 
+## Play and trim
+Double-click a video's thumbnail or file name. **Space** plays and pauses. Drag the two handles to set where the video starts and ends, then click **Save trim**. You can also click the **Start** or **End** time, type a new one (`75`, `1:15.5` or `1:02:03`) and press **Enter**.
+
+**Preview result** makes the cut with your current settings and plays it, so you see exactly what will be uploaded, including any extra seconds from the fast cut. A precise preview takes as long as the re-encode; click **Cancel preview** to stop it.
+
+Trimming happens just before upload, on a temporary copy in `~/.cache/ytbulk`; your file is not changed. You need free disk space for that copy.
+- The default cut is fast and lossless, but the start snaps back to the previous keyframe, so a few extra seconds may remain.
+- **Precise cut** is frame accurate, but re-encodes to H.264/AAC, which is slow and loses a little quality.
+
 ## Playlists
 Click **Manage playlists** after signing in.
 - **Create:** click **New playlist**, fill in the details and click **Save**.
@@ -58,6 +68,7 @@ To add videos, assign the playlist in the upload queue. Playlist changes use you
 ## Limits and troubleshooting
 - By default a Google Cloud project gets 100 uploads per day. Your channel may have a lower limit of its own. The queue stops when a limit is hit.
 - While the OAuth app is in **Testing** status, Google expires the sign-in after 7 days. Click **Sign in** again.
+- Since November 2, 2026, API uploads from unverified projects are no longer locked to private ([revision history](https://developers.google.com/youtube/v3/revision_history)). Older guides say otherwise.
 - To switch accounts, delete `~/.config/ytbulk/token.json` and restart.
 
 ## Hyprland
@@ -83,6 +94,9 @@ src/ytbulk/
   youtube.py         API calls
   workers.py         background threads
   thumbnails.py      video preview images
+  trim.py            ffmpeg trimming
+  timecode.py        time formatting and parsing
+  ui/player_dialog.py  player and trim bar
   ui/main_window.py  the window
   ui/theme.py        system and dark themes
   ui/playlist_dialog.py  playlist manager

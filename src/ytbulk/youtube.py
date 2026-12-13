@@ -26,13 +26,13 @@ def list_playlists(yt) -> list[tuple[str, str]]:
     return found
 
 
-def upload(yt, item, made_for_kids: bool, progress, cancelled) -> str:
+def upload(yt, item, path: str, made_for_kids: bool, progress, cancelled) -> str:
     """Resumable upload with backoff. Returns the new video id."""
     body = {
         "snippet": {"title": item.title},
         "status": {"privacyStatus": item.visibility, "selfDeclaredMadeForKids": made_for_kids},
     }
-    media = MediaFileUpload(item.path, mimetype="application/octet-stream", chunksize=CHUNK, resumable=True)
+    media = MediaFileUpload(path, mimetype="application/octet-stream", chunksize=CHUNK, resumable=True)
     request = yt.videos().insert(part="snippet,status", body=body, media_body=media)
     response, failures = None, 0
     while response is None:

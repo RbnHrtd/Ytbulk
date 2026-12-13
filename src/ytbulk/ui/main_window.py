@@ -10,9 +10,11 @@ from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QFileDia
 
 from .. import auth, config, youtube
 from ..thumbnails import thumbnail
+from ..timecode import clock
 from ..models import (DONE, FAILED, PENDING, UPLOADING, VIDEO_EXTENSIONS, VISIBILITIES,
                       QueueItem, clean_title, load_queue, save_queue)
 from ..workers import Task, Uploader
+from .player_dialog import PlayerDialog
 from .playlist_dialog import PlaylistDialog
 from .theme import DARK, SYSTEM, apply_theme, saved_choice
 
@@ -44,6 +46,7 @@ class MainWindow(QMainWindow):
         for column, width in ((0, 300), (2, 110), (3, 180), (4, 130)):
             self.table.setColumnWidth(column, width)
         self.table.itemChanged.connect(self.title_edited)
+        self.table.cellDoubleClicked.connect(self.open_player)
 
         self.visibility = QComboBox()
         self.visibility.addItems(VISIBILITIES)
@@ -105,11 +108,11 @@ class MainWindow(QMainWindow):
         item = self.items[row]
         editable = item.status != UPLOADING and not item.video_id
         self.table.blockSignals(True)
-        for column, text in ((0, Path(item.path).name), (1, item.title), (4, item.status)):
+        for column, text in ((0, self.file_label(item)), (1, item.title), (4, item.status)):
             cell = QTableWidgetItem(text)
             if column != 1 or not editable:
                 cell.setFlags(cell.flags() & ~Qt.ItemFlag.ItemIsEditable)
-            cell.setToolTip(item.error if column == 4 else text)
+            cell.setToolTip(item.error if column == 4 else "Double-click to play or trim" if column == 0 else text)
             self.table.setItem(row, column, cell)
         self.set_preview(row)
         visibility = QComboBox()
@@ -125,6 +128,34 @@ class MainWindow(QMainWindow):
         self.table.setCellWidget(row, 3, playlist)
         self.table.blockSignals(False)
 
+    # --- playback and trimming ---
+    @staticmethod
+    def file_label(item) -> str:
+        name = Path(item.path).name
+        if not (item.trim_start or item.trim_end):
+            return name
+        end = clock(item.trim_end) if item.trim_end else "end"
+        return f"{name}\nTrim {clock(item.trim_start)} to {end}"
+
+    @staticmethod
+    def can_trim(item) -> bool:
+        return item.status not in (UPLOADING, DONE) and not item.video_id
+
+    def open_player(self, row: int, column: int):
+        if column != 0:
+            return
+        item = self.items[row]
+        if not Path(item.path).is_file():
+            self.statusBar().showMessage(f"File not found: {item.path}")
+            return
+        dialog = PlayerDialog(item, self.can_trim(item), self)
+        # the queue keeps running behind the dialog, so check again before saving
+        if dialog.exec() and self.can_trim(item):
+            item.trim_start, item.trim_end, item.precise = dialog.trim_values()
+            self.save()
+            self.refresh_row(self.items.index(item))
+        dialog.deleteLater()
+
     # --- thumbnails ---
     def set_preview(self, row: int):
         path = self.items[row].path
@@ -134,10 +165,10 @@ class MainWindow(QMainWindow):
         cell, image = self.table.item(row, 0), self.previews[path]
         if image:
             cell.setIcon(QIcon(image))
-            cell.setToolTip(f'<img src="{escape(image)}"><br>{escape(path)}')
+            cell.setToolTip(f'<img src="{escape(image)}"><br>{escape(path)}<br>Double-click to play or trim')
         else:
             cell.setIcon(QIcon.fromTheme("video-x-generic"))
-            cell.setToolTip(escape(path))
+            cell.setToolTip(f"{path}\nDouble-click to play or trim")
 
     def show_thumbnail(self, path: str, image: str):
         self.previews[path] = image
@@ -283,6 +314,8 @@ class MainWindow(QMainWindow):
         self.refresh_row(self.items.index(item))
         self.worker = Uploader(self.creds, item, self.kids.isChecked(), self)
         self.worker.progress.connect(self.show_progress)
+        self.worker.trimming.connect(
+            lambda: self.table.item(self.items.index(item), 4).setText("Trimming…"))
         self.worker.uploaded.connect(lambda v: self.set_field(item, "video_id", v))
         self.worker.failed.connect(self.upload_failed)
         self.worker.finished.connect(self.upload_finished)

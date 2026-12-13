@@ -22,6 +22,9 @@ class QueueItem:
     status: str = PENDING
     video_id: str = ""  # set once uploaded, so a retry never uploads twice
     error: str = ""
+    trim_start: int = 0  # ms
+    trim_end: int = 0  # ms, 0 = end of file
+    precise: bool = False
 
     def __post_init__(self):
         self.title = clean_title(self.title or Path(self.path).stem)
