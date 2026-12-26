@@ -56,6 +56,12 @@ Trimming happens just before upload, on a temporary copy in `~/.cache/ytbulk`; y
 - The default cut is fast and lossless, but the start snaps back to the previous keyframe, so a few extra seconds may remain.
 - **Precise cut** is frame accurate, but re-encodes to H.264/AAC, which is slow and loses a little quality.
 
+## Copying links
+- **Copy playlist link** (next to the playlist dropdown, and inside **Manage playlists**) copies the link of the chosen playlist.
+- **Copy video link** copies the links of the selected videos that have uploaded, one per line.
+
+Private videos and playlists only open for you while you're signed in. Set them to unlisted or public to share them. If you don't run a clipboard manager, install `wl-clipboard` (`sudo pacman -S wl-clipboard`) so copied links survive closing the app.
+
 ## Playlists
 Click **Manage playlists** after signing in.
 - **Create:** click **New playlist**, fill in the details and click **Save**.
@@ -95,6 +101,7 @@ src/ytbulk/
   workers.py         background threads
   thumbnails.py      video preview images
   trim.py            ffmpeg trimming
+  links.py           links and clipboard
   timecode.py        time formatting and parsing
   ui/player_dialog.py  player and trim bar
   ui/main_window.py  the window

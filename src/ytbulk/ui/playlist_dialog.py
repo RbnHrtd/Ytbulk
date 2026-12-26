@@ -2,6 +2,7 @@ from PySide6.QtWidgets import (QComboBox, QDialog, QHBoxLayout, QLabel, QLineEdi
                                QMessageBox, QPlainTextEdit, QPushButton, QVBoxLayout, QWidget)
 
 from .. import youtube
+from ..links import copy_text, playlist_url
 from ..models import VISIBILITIES
 from ..workers import Task
 
@@ -37,7 +38,8 @@ class PlaylistDialog(QDialog):
                               ("Visibility", self.privacy)):
             right.addWidget(QLabel(label))
             right.addWidget(widget)
-        right.addLayout(self.buttons(("Save", self.save), ("Delete playlist", self.delete)))
+        right.addLayout(self.buttons(("Save", self.save), ("Delete playlist", self.delete),
+                                     ("Copy playlist link", self.copy_link)))
         right.addWidget(QLabel("Videos in this playlist"))
         right.addWidget(self.entries)
         right.addLayout(self.buttons(("Move up", lambda: self.move_entry(-1)),
@@ -141,6 +143,12 @@ class PlaylistDialog(QDialog):
             self.playlists[row] = playlist
         self.fill_names(row)
         self.status.setText("Saved.")
+
+    def copy_link(self):
+        playlist = self.current()
+        if playlist:
+            copy_text(playlist_url(playlist["id"]))
+        self.status.setText("Link copied." if playlist else "Select a playlist first.")
 
     def confirm(self, question: str) -> bool:
         return QMessageBox.question(self, "Confirm", question) == QMessageBox.StandardButton.Yes
